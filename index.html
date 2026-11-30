@@ -40,3 +40,45 @@ button{font:inherit;cursor:pointer;border:0;color:var(--ink)}
 .ring .t{position:absolute;inset:0;display:grid;place-items:center;font-size:52px;font-weight:300;font-variant-numeric:tabular-nums}
 .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0}
 .pill{background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:14px}
+.pill.on{border-color:var(--gold);color:var(--gold)}
+.big{background:linear-gradient(135deg,#ffb347,#ff6b9a);border-radius:18px;padding:13px 34px;font-size:17px;font-weight:800;color:#1a0b1f}
+.ghost{background:transparent;color:var(--dim);font-size:13px;padding:8px}
+.toast{position:fixed;top:90px;inset-inline:0;text-align:center;font-weight:800;font-size:18px;color:var(--gold);opacity:0;transition:opacity .4s;pointer-events:none;text-shadow:0 0 20px rgba(255,211,107,.7)}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<header>
+  <div><h1>My Sky ✦</h1><div class="sub">Every task is a star. Focus lights it up.</div></div>
+  <div class="stats"><div class="chip"><b id="sMin">0</b><span>focus min</span></div><div class="chip"><b id="sStar">0</b><span>lit stars</span></div></div>
+</header>
+<div class="toast" id="toast"></div>
+<div class="dock">
+  <div class="list" id="list"></div>
+  <div class="hint" id="hint">Type a task and watch its star be born</div>
+  <div class="add">
+    <input id="inp" placeholder="e.g. Write chapter three…" maxlength="60" autocomplete="off">
+    <div class="sizes" id="sizes"></div>
+    <button class="go" id="addBtn">Add star</button>
+  </div>
+</div>
+<div id="focus"><div class="card">
+  <h2 id="fTitle"></h2><div class="sub" id="fSub">Pick a focus length</div>
+  <div class="ring"><svg width="240" height="240"><circle cx="120" cy="120" r="108" fill="none" stroke="rgba(140,160,255,.15)" stroke-width="8"/><circle id="arc" cx="120" cy="120" r="108" fill="none" stroke="url(#g)" stroke-width="8" stroke-linecap="round" stroke-dasharray="678.6" stroke-dashoffset="0"/><defs><linearGradient id="g"><stop offset="0" stop-color="#ffd36b"/><stop offset="1" stop-color="#ff6b9a"/></linearGradient></defs></svg><div class="t" id="tm">25:00</div></div>
+  <div class="row" id="durs"></div>
+  <div class="row"><button class="big" id="startBtn">Start focus</button></div>
+  <div class="row"><button class="ghost" id="doneBtn">Finish now ✓</button><button class="ghost" id="delBtn">Delete star</button><button class="ghost" id="closeBtn">Close</button></div>
+</div></div>
+<script>
+const $=id=>document.getElementById(id),fa=n=>Number(n).toLocaleString('en-US');
+let S={tasks:[],min:0,seq:0};
+try{const r=localStorage.getItem('sky1');if(r)S=JSON.parse(r)}catch(e){}
+const save=()=>{try{localStorage.setItem('sky1',JSON.stringify(S))}catch(e){}};
+const cv=$('c'),x=cv.getContext('2d');let W,H,D=Math.min(devicePixelRatio||1,2);
+function rs(){W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D;x.setTransform(D,0,0,D,0,0)}rs();addEventListener('resize',rs);
+const bg=Array.from({length:170},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.3+.2,p:Math.random()*6.28,d:Math.random()*.9+.1}));
+let mx=0,my=0,parts=[],sel=null,size=2,dur=25,timer=null,endAt=0,total=0;
+addEventListener('pointermove',e=>{mx=(e.clientX/W-.5);my=(e.clientY/H-.5)});
+$('sizes').innerHTML=[1,2,3].map(s=>`<button class="sz${s==2?' on':''}" data-s="${s}" aria-label="Size ${s}"><i style="width:${4+s*3}px;height:${4+s*3}px"></i></button>`).join('');
+$('sizes').onclick=e=>{const b=e.target.closest('.sz');if(!b)return;size=+b.dataset.s;document.querySelectorAll('.sz').forEach(z=>z.classList.toggle('on',z===b))};
